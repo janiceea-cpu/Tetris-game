@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tetris</title>
+<style>
+html,body{margin:0;height:100%;background:#111;color:#fff;font-family:Arial;display:flex;justify-content:center;align-items:center}
+#wrap{display:flex;gap:18px}
+canvas{background:#222;border:3px solid #fff}
+button{padding:8px 14px;font-size:16px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c" width="300" height="600"></canvas>
+<div>
+<h2>Tetris</h2>
+<div>Score: <span id="s">0</span></div>
+<div>High: <span id="h">0</span></div><br>
+<p>← → Move<br>↑ Rotate<br>↓ Drop</p>
+<button onclick="restart()">Restart</button>
+</div>
+</div>
+<script>
+const cv=c=document.getElementById("c"),x=cv.getContext("2d");x.scale(30,30);
+const W=10,H=20;
+const colors=[null,"cyan","blue","orange","yellow","lime","purple","red"];
+const shapes={
+T:[[0,0,0],[1,1,1],[0,1,0]],
+O:[[2,2],[2,2]],
+L:[[0,3,0],[0,3,0],[0,3,3]],
+J:[[0,4,0],[0,4,0],[4,4,0]],
+I:[[5],[5],[5],[5]],
+S:[[0,6,6],[6,6,0],[0,0,0]],
+Z:[[7,7,0],[0,7,7],[0,0,0]]
+};
+let arena=[...Array(H)].map(()=>Array(W).fill(0));
+let p={x:0,y:0,m:null};let score=0;
+let hi=+localStorage.tetrisHigh||0;h.textContent=hi;
+function piece(){let k="TJLOISZ"[Math.random()*7|0];return JSON.parse(JSON.stringify(shapes[k]));}
+function restart(){arena=[...Array(H)].map(()=>Array(W).fill(0));score=0;s.textContent=0;spawn();}
+function spawn(){p.m=piece();p.y=0;p.x=(W/2|0)-(p.m[0].length/2|0);if(hit()){alert("Game Over");if(score>hi){hi=score;localStorage.tetrisHigh=hi;h.textContent=hi;}restart();}}
+function hit(){for(let y=0;y<p.m.length;y++)for(let x0=0;x0<p.m[y].length;x0++)if(p.m[y][x0]&&((arena[y+p.y]?.[x0+p.x])!==0))return true;return false;}
+function merge(){p.m.forEach((r,y)=>r.forEach((v,x0)=>{if(v)arena[y+p.y][x0+p.x]=v;}));}
+function clear(){for(let y=H-1;y>=0;y--){if(arena[y].every(v=>v)){arena.splice(y,1);arena.unshift(Array(W).fill(0));score+=100;s.textContent=score;y++;}}}
+function rot(){let m=p.m;let n=m[0].map((_,i)=>m.map(r=>r[i]).reverse());let old=m;p.m=n;if(hit())p.m=old;}
+function drawM(m,ox,oy){m.forEach((r,y)=>r.forEach((v,x0)=>{if(v){x.fillStyle=colors[v];x.fillRect(x0+ox,y+oy,1,1);x.strokeStyle="#111";x.strokeRect(x0+ox,y+oy,1,1);}}));}
+function draw(){x.fillStyle="#222";x.fillRect(0,0,W,H);drawM(arena,0,0);drawM(p.m,p.x,p.y);}
+let last=0,acc=0;
+function loop(t){acc+=t-last;last=t;if(acc>600){p.y++;if(hit()){p.y--;merge();clear();spawn();}acc=0;}draw();requestAnimationFrame(loop);}
+onkeydown=e=>{if(e.key=="ArrowLeft"){p.x--;if(hit())p.x++;}if(e.key=="ArrowRight"){p.x++;if(hit())p.x--;}if(e.key=="ArrowDown"){p.y++;if(hit()){p.y--;merge();clear();spawn();}}if(e.key=="ArrowUp")rot();}
+spawn();requestAnimationFrame(loop);
+</script>
+</body></html>
